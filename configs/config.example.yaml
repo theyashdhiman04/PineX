@@ -1,0 +1,52 @@
+# configs/config.example.yaml
+server:
+  port: 8080
+auth:
+  api_key: "dev-key"
+backends:
+  echo:
+    enabled: true
+  openrouter:
+    enabled: false
+    api_key: ""
+    base_url: "https://openrouter.ai/api/v1"
+    timeout_seconds: 15
+  ollama:
+    enabled: true
+    host: "http://localhost:11434"
+    timeout_seconds: 15
+  openai:
+    enabled: false
+    api_key: ""
+    base_url: "https://api.openai.com/v1"
+    timeout_seconds: 15
+  vllm:
+    enabled: false
+    base_url: "http://localhost:8000/v1"
+    timeout_seconds: 15
+  anthropic:
+    enabled: false
+    api_key: ""
+    base_url: "https://api.anthropic.com/v1"
+    version: "2023-06-01"
+    timeout_seconds: 15
+router:
+  default_backend: "echo"
+  rules:
+    - model: "openrouter:mistral"
+      backend: "openrouter"
+    - model: "ollama:llama3"
+      backend: "ollama"
+    - model: "openai:gpt-4o-mini"
+      backend: "openai"
+    - model: "vllm:llama3"
+      backend: "vllm"
+  canaries:
+    - model: "openai:gpt-4o-mini"
+      backends:
+        - name: "openai"
+          weight: 90
+        - name: "openrouter"
+          weight: 10
+    - model: "anthropic:claude-3-5-sonnet-20240620"
+      backend: "anthropic"

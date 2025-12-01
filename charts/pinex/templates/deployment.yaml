@@ -1,0 +1,127 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "pinex.fullname" . }}
+  labels:
+    {{- include "pinex.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ include "pinex.fullname" . }}
+  template:
+    metadata:
+      labels:
+        app: {{ include "pinex.fullname" . }}
+        {{- include "pinex.labels" . | nindent 8 }}
+      annotations:
+        {{- toYaml .Values.podAnnotations | nindent 8 }}
+    spec:
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+      - name: pinex
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        ports:
+        - name: http
+          containerPort: 8080
+        env:
+        - name: API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "pinex.fullname" . }}-secret
+              key: api-key
+        - name: PINEX_AUTH_ADMIN_KEY
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "pinex.fullname" . }}-secret
+              key: admin-key
+        - name: PINEX_LIMITS_RATE_RPS
+          value: {{ .Values.limits.rateRPS | quote }}
+        - name: PINEX_LIMITS_BURST
+          value: {{ .Values.limits.burst | quote }}
+        - name: PINEX_REDIS_ENABLED
+          value: {{ .Values.redis.enabled | quote }}
+        - name: PINEX_REDIS_ADDR
+          value: {{ .Values.redis.addr | quote }}
+        - name: PINEX_REDIS_DB
+          value: {{ .Values.redis.db | quote }}
+        - name: PINEX_REDIS_PASSWORD
+          value: {{ .Values.redis.password | quote }}
+        - name: PINEX_REDIS_TLS
+          value: {{ .Values.redis.tls | quote }}
+        - name: PINEX_BACKENDS_ECHO_ENABLED
+          value: {{ .Values.backends.echo.enabled | quote }}
+        - name: PINEX_BACKENDS_OPENROUTER_ENABLED
+          value: {{ .Values.backends.openrouter.enabled | quote }}
+        - name: PINEX_BACKENDS_OPENROUTER_BASE_URL
+          value: {{ .Values.backends.openrouter.baseURL | quote }}
+        - name: PINEX_BACKENDS_OPENROUTER_TIMEOUT_SECONDS
+          value: {{ .Values.backends.openrouter.timeoutSeconds | quote }}
+        - name: PINEX_BACKENDS_OPENAI_ENABLED
+          value: {{ .Values.backends.openai.enabled | quote }}
+        - name: PINEX_BACKENDS_OPENAI_BASE_URL
+          value: {{ .Values.backends.openai.baseURL | quote }}
+        - name: PINEX_BACKENDS_OPENAI_TIMEOUT_SECONDS
+          value: {{ .Values.backends.openai.timeoutSeconds | quote }}
+        - name: PINEX_BACKENDS_OLLAMA_ENABLED
+          value: {{ .Values.backends.ollama.enabled | quote }}
+        - name: PINEX_BACKENDS_OLLAMA_HOST
+          value: {{ .Values.backends.ollama.host | quote }}
+        - name: PINEX_BACKENDS_OLLAMA_TIMEOUT_SECONDS
+          value: {{ .Values.backends.ollama.timeoutSeconds | quote }}
+        - name: PINEX_BACKENDS_VLLM_ENABLED
+          value: {{ .Values.backends.vllm.enabled | quote }}
+        - name: PINEX_BACKENDS_VLLM_BASE_URL
+          value: {{ .Values.backends.vllm.baseURL | quote }}
+        - name: PINEX_BACKENDS_VLLM_TIMEOUT_SECONDS
+          value: {{ .Values.backends.vllm.timeoutSeconds | quote }}
+        - name: PINEX_BACKENDS_ANTHROPIC_ENABLED
+          value: {{ .Values.backends.anthropic.enabled | quote }}
+        - name: PINEX_BACKENDS_ANTHROPIC_BASE_URL
+          value: {{ .Values.backends.anthropic.baseURL | quote }}
+        - name: PINEX_BACKENDS_ANTHROPIC_VERSION
+          value: {{ .Values.backends.anthropic.version | quote }}
+        - name: PINEX_BACKENDS_ANTHROPIC_TIMEOUT_SECONDS
+          value: {{ .Values.backends.anthropic.timeoutSeconds | quote }}
+        - name: PINEX_BACKENDS_OPENROUTER_APIKEY
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "pinex.fullname" . }}-secret
+              key: openrouter-api-key
+              optional: true
+        - name: PINEX_BACKENDS_OPENAI_APIKEY
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "pinex.fullname" . }}-secret
+              key: openai-api-key
+              optional: true
+        - name: PINEX_BACKENDS_ANTHROPIC_APIKEY
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "pinex.fullname" . }}-secret
+              key: anthropic-api-key
+              optional: true
+        {{- if .Values.otel.enabled }}
+        - name: OTEL_EXPORTER_OTLP_ENDPOINT
+          value: {{ .Values.otel.endpoint | quote }}
+        - name: OTEL_EXPORTER_OTLP_PROTOCOL
+          value: {{ .Values.otel.protocol | quote }}
+        {{- end }}
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+          initialDelaySeconds: 3
+          periodSeconds: 5
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+          initialDelaySeconds: 8
+          periodSeconds: 10
+        resources:
+          {{- toYaml .Values.resources | nindent 10 }}
+        securityContext:
+          {{- toYaml .Values.securityContext | nindent 10 }}

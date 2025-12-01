@@ -1,0 +1,15 @@
+bin/
+vendor/
+.git/
+.gitignore
+.idea/
+.vscode/
+*.iml
+*.log
+*.swp
+*.tmp
+*.test
+*.out
+Dockerfile
+deployments/k8s/
+tests/

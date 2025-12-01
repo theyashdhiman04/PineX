@@ -1,0 +1,11 @@
+1. Get the application URL by running these commands:
+
+  export POD=$(kubectl get pods -l app={{ include "pinex.fullname" . }} -o jsonpath="{.items[0].metadata.name}")
+  kubectl port-forward $POD 8080:8080
+  echo "Health:   http://localhost:8080/healthz"
+  echo "Metrics:  http://localhost:8080/metrics"
+
+2. Configure API key
+
+  Your API key is set from values at install time. Update the Secret if needed:
+  kubectl edit secret {{ include "pinex.fullname" . }}-secret

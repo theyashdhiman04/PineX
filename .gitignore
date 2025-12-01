@@ -1,0 +1,41 @@
+# Binaries
+bin/
+*.exe
+*.out
+*.test
+dist/
+coverage/
+*.coverprofile
+*.cov
+
+# CLI completions/scripts
+_pinectl
+pinectl.bash
+
+# Env files
+.env
+.env.*
+
+# Build cache
+*.log
+*.swp
+*.tmp
+
+# Vendor / deps
+vendor/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Go workspace files (optional)
+go.work
+go.work.sum
+
+# Docker
+*.tar
