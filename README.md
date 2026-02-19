@@ -4,142 +4,90 @@
 
 ---
 
-## What PineX does
+## Features
 
-- **Unified API** — Talk to OpenAI, Anthropic, OpenRouter, Ollama, vLLM, or a built-in echo backend through one stable interface.
-- **Model routing** — Use prefixes like `openai:gpt-4o-mini` or `ollama:llama3`. Route by rules or run canary rollouts with weighted backends.
-- **Streaming** — SSE streaming from day one so UIs and CLIs stay responsive.
-- **Rate limiting & usage** — Per–API-key token buckets (in-memory or Redis) and an admin endpoint to query usage.
-- **Observability** — Prometheus metrics and OpenTelemetry traces so you can see latency, errors, and backend split.
-- **Resilience** — Retries and optional circuit breaking for backend calls.
-- **Kubernetes-ready** — Non-root image, Helm chart, ServiceMonitor, and HPA support.
+- **Unified API** — Interface with OpenAI, Anthropic, OpenRouter, Ollama, vLLM, and more through a single standard.
+- **Model Routing** — Dynamic routing based on rules, prefixes (e.g., `openai:gpt-4o`), or weighted canary deployments.
+- **High Performance** — Native SSE streaming support for responsive UIs and robust concurrent handling.
+- **Security & Control** — Integrated key-based authentication and granular rate limiting (in-memory or Redis).
+- **Observability** — Comprehensive Prometheus metrics and OpenTelemetry tracing for full system visibility.
+- **Resilience** — Built-in retries, circuit breakers, and failover mechanisms.
+- **Cloud Native** — Ready for Kubernetes with Helm charts, non-root images, and scaling support.
 
 ---
 
-## Quick start
+## Quick Start
 
-**1. Run the gateway**
+### 1. Run the Gateway
 
 ```bash
 set CONFIG_FILE=./configs/config.example.yaml && go run ./cmd/gateway
 ```
 
-Or with the CLI:
+Or using the CLI:
 
 ```bash
 make pinexctl
 ./bin/pinexctl serve --config ./configs/config.example.yaml
 ```
 
-**2. Check health and hit the echo backend**
+### 2. Verify Operation
+
+Check health and test the echo backend:
 
 ```bash
 curl -i http://localhost:8080/healthz
-curl -s -H "x-api-key: dev-key" -H "Content-Type: application/json" -X POST http://localhost:8080/v1/completions -d "{\"model\":\"echo\",\"prompt\":\"hello\"}"
+
+curl -s -H "x-api-key: dev-key" -H "Content-Type: application/json" \
+  -X POST http://localhost:8080/v1/completions \
+  -d "{\"model\":\"echo\",\"prompt\":\"hello\"}"
 ```
 
-**3. Turn on a real backend (e.g. OpenRouter)**
+### 3. Add Backends
+
+Enable providers via environment variables:
 
 ```bash
 set PINEX_BACKENDS_OPENROUTER_ENABLED=true
 set PINEX_BACKENDS_OPENROUTER_APIKEY=<YOUR_KEY>
-set CONFIG_FILE=./configs/config.example.yaml
 go run ./cmd/gateway
 ```
 
-Then:
-
-```bash
-curl -s -H "x-api-key: dev-key" -H "Content-Type: application/json" -X POST http://localhost:8080/v1/completions -d "{\"model\":\"openrouter:mistralai/mistral-7b-instruct:free\",\"prompt\":\"hello\"}"
-```
-
----
-
-## API at a glance
+## API Overview
 
 | Endpoint | Description |
 |----------|-------------|
-| `POST /v1/completions` | JSON `{ model, prompt }` → `{ model, output }` |
-| `GET /v1/stream` | SSE stream; `model` and `prompt` as query params |
-| `GET /healthz` | Health check |
-| `GET /metrics` | Prometheus metrics |
-| `GET /v1/usage?key=...` | Usage by API key (requires admin key) |
+| `POST /v1/completions` | Standard completion interface. |
+| `GET /v1/stream` | Server-Sent Events (SSE) stream. |
+| `GET /healthz` | Service health status. |
+| `GET /metrics` | Prometheus metrics endpoint. |
+| `GET /v1/usage` | Usage tracking (Admin only). |
 
-See `docs/api.md` and `docs/openapi.yaml` for full details.
-
----
+For detailed documentation, see [API Documentation](docs/api.md).
 
 ## Configuration
 
-PineX reads defaults, an optional YAML file, and env vars (YAML first, then env wins). All env vars use the `PINEX_` prefix, e.g.:
+Configuration is handled via YAML files or environment variables (prefixed with `PINEX_`).
 
-- `PINEX_SERVER_PORT` — HTTP port (default 8080)
-- `PINEX_AUTH_ADMIN_KEY` — Admin key for `/v1/usage`
-- `PINEX_BACKENDS_OLLAMA_ENABLED`, `PINEX_BACKENDS_OLLAMA_HOST` — Ollama backend
-- `PINEX_LIMITS_RATE_RPS`, `PINEX_LIMITS_BURST` — Rate limit
-- `PINEX_REDIS_ENABLED`, `PINEX_REDIS_ADDR` — Redis for shared limits/usage
+- `PINEX_SERVER_PORT`: Service port (default: 8080)
+- `PINEX_AUTH_ADMIN_KEY`: Administrative access key
+- `PINEX_LIMITS_RATE_RPS`: Requests per second limit
 
-A `.env` file in the working directory is loaded automatically. Full reference: `docs/configuration.md`.
+See [Configuration Guide](docs/configuration.md) for a complete reference.
 
----
-
-## Backends
-
-Select a backend by prefixing the model name:
-
-| Prefix | Example | Enable with |
-|--------|--------|-------------|
-| (none) / echo | `echo` | Echo always on |
-| ollama | `ollama:llama3` | `PINEX_BACKENDS_OLLAMA_ENABLED=true`, `PINEX_BACKENDS_OLLAMA_HOST` |
-| vllm | `vllm:model` | `PINEX_BACKENDS_VLLM_ENABLED=true`, `PINEX_BACKENDS_VLLM_BASE_URL` |
-| openai | `openai:gpt-4o-mini` | `PINEX_BACKENDS_OPENAI_ENABLED=true`, `PINEX_BACKENDS_OPENAI_APIKEY` |
-| openrouter | `openrouter:...` | `PINEX_BACKENDS_OPENROUTER_ENABLED=true`, `PINEX_BACKENDS_OPENROUTER_APIKEY` |
-| anthropic | `anthropic:claude-...` | `PINEX_BACKENDS_ANTHROPIC_ENABLED=true`, `PINEX_BACKENDS_ANTHROPIC_APIKEY` |
-
-More in `docs/backends.md`.
-
----
-
-## Kubernetes
+## Kubernetes Deployment
 
 ```bash
 helm install pinex charts/pinex --set auth.apiKey=dev-key
-kubectl port-forward deploy/pinex 8080:8080
 ```
 
-See `docs/deploy-k8s.md` and `charts/pinex/README.md` for options.
-
----
-
-## CLI (pinexctl)
-
-`pinexctl` can run the server, check health, print config, test backends, and open a small TUI dashboard:
-
-```bash
-make pinexctl
-./bin/pinexctl --help
-./bin/pinexctl health --addr http://localhost:8080
-./bin/pinexctl serve --config ./configs/config.example.yaml
-./bin/pinexctl test-backend --addr http://localhost:8080 --api-key dev-key --model ollama:llama3 --prompt "hi"
-./bin/pinexctl tui --addr http://localhost:8080
-```
-
-Details: `docs/cli.md`.
-
----
-
-## Docs
-
-- [API](docs/api.md) · [OpenAPI spec](docs/openapi.yaml)
-- [Configuration](docs/configuration.md) · [Backends](docs/backends.md)
-- [Observability & tracing](docs/observability.md) · [Tracing](docs/tracing.md)
-- [Quotas & limits](docs/quotas-limits.md) · [Security](docs/security.md)
-- [Deploy on K8s](docs/deploy-k8s.md) · [CLI](docs/cli.md)
-
----
+Refer to [Kubernetes Deployment](docs/deploy-k8s.md) for advanced setups.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
 
-**Author:** theyashdhiman04 · [GitHub](https://github.com/theyashdhiman04/PineX)
+## Author
+
+**Yash Dhiman**
+[GitHub Profile](https://github.com/theyashdhiman04)
